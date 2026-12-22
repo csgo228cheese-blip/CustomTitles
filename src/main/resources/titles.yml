@@ -1,0 +1,10 @@
+# Title catalogue. Manage it with /titles create|delete or edit this file and run /titles reload.
+#
+# titles:
+#   vip:
+#     display: '<gold>VIP</gold>'        # MiniMessage or &-codes
+#     lore: [ '<gray>VIP title</gray>' ]
+#     head: 'self'                        # self | <player name> | material:<MATERIAL>
+#     custom: true
+#     order: 0
+titles: {}

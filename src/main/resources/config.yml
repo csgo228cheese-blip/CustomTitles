@@ -1,0 +1,41 @@
+# CustomTitles configuration
+# config-version is managed by the plugin. Do not change it manually.
+config-version: 1
+
+# Console/non-player language: en_EN or ru_RU.
+language: en_EN
+
+# Follow each player's Minecraft locale: ru -> Russian, any other -> English.
+player-locale: true
+
+# One asynchronous GitHub release check on startup.
+update-check: true
+
+# Master switch. When false the menu, state-changing commands and placeholders are disabled.
+enabled: true
+
+# Default icon source for a title: self | <player name> | material:<MATERIAL>
+default-head: self
+
+# Default lore lines for titles without their own lore (MiniMessage or &-codes).
+default-lore:
+  - '<gray>Click to equip this title</gray>'
+
+# Line appended to the lore of the active title.
+active-lore: '<green>Active</green>'
+
+# Default menu sorting: NEWEST | OLDEST | CUSTOM
+sort-default: NEWEST
+
+# Enchantment glint on the active title head.
+glint-active: true
+
+placeholders:
+  # Add a space before the title in suffix placeholders.
+  leading-space: true
+  # Resolve nested PlaceholderAPI placeholders in title display text,
+  # for example %oraxen_heart%. Own placeholders are recursion-guarded.
+  resolve-nested: true
+
+# Verbose command and storage logging.
+debug: false

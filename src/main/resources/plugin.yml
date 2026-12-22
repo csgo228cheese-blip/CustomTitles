@@ -1,0 +1,60 @@
+name: CustomTitles
+version: '${project.version}'
+main: dev.serverdev.customtitles.CustomTitlesPlugin
+api-version: '1.21'
+authors: [ServerDev]
+description: Per-player titles with a GUI, grants and PlaceholderAPI suffix placeholders
+softdepend: [PlaceholderAPI]
+commands:
+  titles:
+    description: Open the title menu or manage titles
+    usage: /titles [help|open|create|delete|list|info|grant|revoke|reload|debug]
+    aliases: [titul, customtitles]
+permissions:
+  customtitles.admin:
+    description: Full CustomTitles administration (all command nodes).
+    default: op
+    children:
+      customtitles.command.help: true
+      customtitles.command.open: true
+      customtitles.command.create: true
+      customtitles.command.delete: true
+      customtitles.command.list: true
+      customtitles.command.info: true
+      customtitles.command.grant: true
+      customtitles.command.revoke: true
+      customtitles.command.reload: true
+      customtitles.command.debug: true
+  customtitles.use:
+    description: Open the title menu and select owned titles.
+    default: true
+  customtitles.command.help:
+    description: Show the CustomTitles command list.
+    default: true
+  customtitles.command.open:
+    description: Open another player's title menu.
+    default: op
+  customtitles.command.create:
+    description: Create a title.
+    default: op
+  customtitles.command.delete:
+    description: Delete a title.
+    default: op
+  customtitles.command.list:
+    description: List all titles.
+    default: op
+  customtitles.command.info:
+    description: Show details of one title.
+    default: op
+  customtitles.command.grant:
+    description: Grant a title to a player.
+    default: op
+  customtitles.command.revoke:
+    description: Revoke a title from a player.
+    default: op
+  customtitles.command.reload:
+    description: Reload config, messages and titles.
+    default: op
+  customtitles.command.debug:
+    description: Toggle debug logging.
+    default: op
