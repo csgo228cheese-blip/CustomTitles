@@ -1,15 +1,12 @@
 package dev.serverdev.customtitles.gui;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -164,6 +161,17 @@ public final class TitlesMenu {
         return item;
     }
 
+    /**
+     * Only applies a profile that already has textures. An unresolved skull profile makes Paper
+     * request the Mojang session server asynchronously when the item meta is applied, which logs
+     * timeouts on offline-mode servers. Untextured heads stay plain player heads.
+     */
+    private void setTexturedProfile(SkullMeta skull, com.destroystokyo.paper.profile.PlayerProfile profile) {
+        if (profile != null && profile.hasTextures()) {
+            skull.setPlayerProfile(profile);
+        }
+    }
+
     private ItemStack clearItem(Player viewer) {
         List<Component> lore = plugin.messages().getStringListComponents(viewer, "menu.clear.lore");
         return named(Material.RED_DYE, plugin.messages().raw(viewer, "menu.clear.name"), lore);
@@ -195,13 +203,12 @@ public final class TitlesMenu {
         ItemMeta meta = item.getItemMeta();
         if (meta instanceof SkullMeta skull) {
             if (head.equalsIgnoreCase("self")) {
-                skull.setPlayerProfile(Bukkit.createProfile(viewer.getUniqueId(), viewer.getName()));
+                setTexturedProfile(skull, viewer.getPlayerProfile());
             } else if (!head.regionMatches(true, 0, "material:", 0, "material:".length())) {
-                OfflinePlayer owner = Bukkit.getOfflinePlayerIfCached(head);
-                UUID ownerId = owner != null ? owner.getUniqueId()
-                        : UUID.nameUUIDFromBytes(("OfflinePlayer:" + head).getBytes(StandardCharsets.UTF_8));
-                String ownerName = owner != null && owner.getName() != null ? owner.getName() : head;
-                skull.setPlayerProfile(Bukkit.createProfile(ownerId, ownerName));
+                Player online = Bukkit.getPlayerExact(head);
+                if (online != null) {
+                    setTexturedProfile(skull, online.getPlayerProfile());
+                }
             }
         }
         meta.displayName(Text.parse(title.display()));

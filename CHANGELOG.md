@@ -4,6 +4,7 @@
 
 * Fixed style bleed from title suffix placeholders: `%customtitles_suffix%` and `%customtitles_title%` now end with legacy `§r`, and `%customtitles_suffix_mm%` / `%customtitles_title_mm%` end with MiniMessage `<reset>`. A bold title (for example `<bold>биба</bold>`) no longer makes the rest of the chat message bold.
 * Placeholder outputs without an active title stay empty (no reset appended).
+* Head icons only apply player profiles that already have textures (online player profiles). Untextured `self`/name heads stay plain player heads, so opening the menu no longer triggers asynchronous Mojang session-server lookups and `Couldn't look up profile properties ... Read timed out` warnings on offline-mode servers.
 
 ## 2.0.0
 
