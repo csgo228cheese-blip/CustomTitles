@@ -18,7 +18,7 @@ Titles are stored by CustomTitles itself (`titles.yml` and `players.yml`). Custo
 mvn clean package
 ```
 
-The plugin is written to `target/CustomTitles-2.0.0.jar`.
+The plugin is written to `target/CustomTitles-2.0.1.jar`.
 
 ```bash
 mvn test
@@ -27,7 +27,7 @@ mvn test
 ## Install
 
 1. Optional: put `PlaceholderAPI` in `plugins/`.
-2. Put `CustomTitles-2.0.0.jar` in `plugins/`.
+2. Put `CustomTitles-2.0.1.jar` in `plugins/`.
 3. Restart the server. `plugins/CustomTitles/config.yml`, `messages.yml`, `messages_ru_RU.yml` and `titles.yml` are created on first start.
 4. Put `%customtitles_suffix%` (or `%customtitles_suffix_mm%`) wherever the title should appear, for example in TAB:
 
@@ -42,7 +42,7 @@ _DEFAULT_:
 * **Ownership is per player.** Creating a title does not give it to anyone. `/titles grant <player> <title>` adds it to that player's record; `/titles revoke` removes it. Only titles present in the player's record are rendered in the menu and can be equipped. The check is repeated server-side on every menu click, so a stale or forged menu cannot equip an ungranted title.
 * **Active title.** Clicking an owned title sets it as active; clicking the red dye clears it. `/titles` opens the menu (aliases `/titul`, `/customtitles`).
 * **Menu.** 28 titles per page, three sort modes (`NEWEST`, `OLDEST`, `CUSTOM`), active title marked in lore with an optional enchantment glint. `head` accepts `self`, a player name or `material:<MATERIAL>`; when omitted, `default-head` is used.
-* **Placeholders.** The expansion identifier is `customtitles`. Unknown placeholders return `null`; a known placeholder with no active title returns an empty string (`has_title` returns `false`).
+* **Placeholders.** The expansion identifier is `customtitles`. Unknown placeholders return `null`; a known placeholder with no active title returns an empty string (`has_title` returns `false`). Non-empty suffix/title outputs end with a format reset (`§r` for legacy, `<reset>` for MiniMessage) so a bold or otherwise styled title never bleeds into the message, scoreboard line or tab entry after it.
 * **Nested placeholders and Oraxen.** Title display text is MiniMessage (or `&`/`§` codes). If `placeholders.resolve-nested` is enabled, PlaceholderAPI placeholders inside the display are resolved once with a recursion guard — so `%oraxen_heart%`, `%oraxen_shift_4%` and similar glyph placeholders work in titles without Oraxen being a dependency. Use `%customtitles_suffix_mm%` / `%customtitles_title_mm%` to keep MiniMessage `<font:...>` tags for custom glyph fonts; `%customtitles_suffix%` / `%customtitles_title%` output legacy `§` codes.
 * **Strict validation.** Title ids are lowercased and restricted to letters, digits, `_` and `-` (1–32 chars, Cyrillic allowed). Invalid, duplicate or nested `titles.yml` entries are skipped with a warning. On start and `/titles reload`, ownership of deleted titles is dropped and stale active titles are cleared.
 * **Safe storage.** Reads use immutable snapshots and are safe from asynchronous placeholder threads. Writes build a YAML snapshot on the server thread, coalesce it on a single daemon writer per file and replace the file atomically through a temp file with bounded retry.
@@ -52,10 +52,10 @@ _DEFAULT_:
 
 | Placeholder | Output |
 |---|---|
-| `%customtitles_suffix%` | Active title with the configured leading space, legacy `§` codes; empty without a title |
-| `%customtitles_suffix_mm%` | Same as above in MiniMessage format (keeps `<font:...>` tags) |
-| `%customtitles_title%` | Active title without the leading space, legacy `§` codes |
-| `%customtitles_title_mm%` | Active title without the leading space, MiniMessage format |
+| `%customtitles_suffix%` | Active title with the configured leading space, legacy `§` codes, ending with `§r`; empty without a title |
+| `%customtitles_suffix_mm%` | Same as above in MiniMessage format (keeps `<font:...>` tags), ending with `<reset>` |
+| `%customtitles_title%` | Active title without the leading space, legacy `§` codes, ending with `§r` |
+| `%customtitles_title_mm%` | Active title without the leading space, MiniMessage format, ending with `<reset>` |
 | `%customtitles_title_id%` | Active title id (normalized); empty without a title |
 | `%customtitles_has_title%` | `true` or `false` |
 

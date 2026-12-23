@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+* Fixed style bleed from title suffix placeholders: `%customtitles_suffix%` and `%customtitles_title%` now end with legacy `§r`, and `%customtitles_suffix_mm%` / `%customtitles_title_mm%` end with MiniMessage `<reset>`. A bold title (for example `<bold>биба</bold>`) no longer makes the rest of the chat message bold.
+* Placeholder outputs without an active title stay empty (no reset appended).
+
 ## 2.0.0
 
 First release as **CustomTitles** (rewrite of Titles 1.0.0).
