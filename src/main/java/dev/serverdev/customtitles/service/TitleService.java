@@ -38,9 +38,9 @@ public final class TitleService {
     public record RevokeResult(RevokeStatus status, String titleId, boolean wasActive) {
     }
 
-    public enum SelectStatus { SELECTED, NOT_OWNED, TITLE_NOT_FOUND }
+    public enum ToggleStatus { SELECTED, CLEARED, NOT_OWNED, TITLE_NOT_FOUND }
 
-    public record SelectResult(SelectStatus status, Title title) {
+    public record ToggleResult(ToggleStatus status, Title title) {
     }
 
     private final TitleStore titles;
@@ -156,21 +156,41 @@ public final class TitleService {
         return new RevokeResult(RevokeStatus.REVOKED, id, wasActive);
     }
 
-    public SelectResult select(UUID uuid, String rawId) {
+    /**
+     * Equips the title, or clears it when the player clicks the already active title again.
+     */
+    public ToggleResult toggle(UUID uuid, String rawId) {
         String id = TitleId.normalize(rawId);
         Title title = titles.get(id);
         if (title == null) {
-            return new SelectResult(SelectStatus.TITLE_NOT_FOUND, null);
+            return new ToggleResult(ToggleStatus.TITLE_NOT_FOUND, null);
         }
         PlayerData data = players.get(uuid);
         if (data == null || !data.owns(id)) {
-            return new SelectResult(SelectStatus.NOT_OWNED, title);
+            return new ToggleResult(ToggleStatus.NOT_OWNED, title);
         }
-        if (!id.equals(data.active())) {
-            players.put(data.withActive(id));
+        if (id.equals(data.active())) {
+            players.put(data.withActive(null));
             players.save();
+            return new ToggleResult(ToggleStatus.CLEARED, title);
         }
-        return new SelectResult(SelectStatus.SELECTED, title);
+        players.put(data.withActive(id));
+        players.save();
+        return new ToggleResult(ToggleStatus.SELECTED, title);
+    }
+
+    /** Updates the menu head source; {@code null} resets it to the configured default head. */
+    public Title setHead(String rawId, String rawHead) {
+        String id = TitleId.normalize(rawId);
+        Title existing = titles.get(id);
+        if (existing == null) {
+            return null;
+        }
+        Title updated = new Title(existing.id(), existing.display(), existing.lore(), rawHead,
+                existing.custom(), existing.order());
+        titles.put(updated);
+        titles.save();
+        return updated;
     }
 
     public boolean clearActive(UUID uuid) {

@@ -21,6 +21,7 @@ permissions:
       customtitles.command.delete: true
       customtitles.command.list: true
       customtitles.command.info: true
+      customtitles.command.sethead: true
       customtitles.command.grant: true
       customtitles.command.revoke: true
       customtitles.command.reload: true
@@ -45,6 +46,9 @@ permissions:
     default: op
   customtitles.command.info:
     description: Show details of one title.
+    default: op
+  customtitles.command.sethead:
+    description: Change the menu icon of a title.
     default: op
   customtitles.command.grant:
     description: Grant a title to a player.

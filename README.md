@@ -18,7 +18,7 @@ Titles are stored by CustomTitles itself (`titles.yml` and `players.yml`). Custo
 mvn clean package
 ```
 
-The plugin is written to `target/CustomTitles-2.0.1.jar`.
+The plugin is written to `target/CustomTitles-2.1.0.jar`.
 
 ```bash
 mvn test
@@ -27,7 +27,7 @@ mvn test
 ## Install
 
 1. Optional: put `PlaceholderAPI` in `plugins/`.
-2. Put `CustomTitles-2.0.1.jar` in `plugins/`.
+2. Put `CustomTitles-2.1.0.jar` in `plugins/`.
 3. Restart the server. `plugins/CustomTitles/config.yml`, `messages.yml`, `messages_ru_RU.yml` and `titles.yml` are created on first start.
 4. Put `%customtitles_suffix%` (or `%customtitles_suffix_mm%`) wherever the title should appear, for example in TAB:
 
@@ -40,8 +40,8 @@ _DEFAULT_:
 ## How it works
 
 * **Ownership is per player.** Creating a title does not give it to anyone. `/titles grant <player> <title>` adds it to that player's record; `/titles revoke` removes it. Only titles present in the player's record are rendered in the menu and can be equipped. The check is repeated server-side on every menu click, so a stale or forged menu cannot equip an ungranted title.
-* **Active title.** Clicking an owned title sets it as active; clicking the red dye clears it. `/titles` opens the menu (aliases `/titul`, `/customtitles`).
-* **Menu.** 28 titles per page, three sort modes (`NEWEST`, `OLDEST`, `CUSTOM`), active title marked in lore with an optional enchantment glint. `head` accepts `self`, a player name or `material:<MATERIAL>`; when omitted, `default-head` is used. Player-head profiles are applied only when they already contain textures (an online player's profile); untextured heads stay plain player heads, so the menu never causes blocking Mojang session-server lookups or timeout warnings on offline-mode servers.
+* **Active title.** Clicking an owned title sets it as active; clicking the same active title again clears it (toggle), as does the red dye. `/titles` opens the menu (aliases `/titul`, `/customtitles`).
+* **Menu.** 28 titles per page, three sort modes (`NEWEST`, `OLDEST`, `CUSTOM`), active title marked in lore with an optional enchantment glint. `head` accepts `self`, `player:<name>` (or a bare player name), `material:<MATERIAL>`, `texture:<base64>[|<signature>]` (a texture URL is accepted too and encoded as a skin property) and `default` (resets to `default-head`). When omitted, `default-head` is used. Player-head profiles are applied only when they already contain textures (an online player's profile); untextured heads stay plain player heads, so the menu never causes blocking Mojang session-server lookups or timeout warnings on offline-mode servers. `texture:` heads carry their own texture property and therefore also work on offline-mode servers without any lookup.
 * **Placeholders.** The expansion identifier is `customtitles`. Unknown placeholders return `null`; a known placeholder with no active title returns an empty string (`has_title` returns `false`). Non-empty suffix/title outputs end with a format reset (`§r` for legacy, `<reset>` for MiniMessage) so a bold or otherwise styled title never bleeds into the message, scoreboard line or tab entry after it.
 * **Nested placeholders and Oraxen.** Title display text is MiniMessage (or `&`/`§` codes). If `placeholders.resolve-nested` is enabled, PlaceholderAPI placeholders inside the display are resolved once with a recursion guard — so `%oraxen_heart%`, `%oraxen_shift_4%` and similar glyph placeholders work in titles without Oraxen being a dependency. Use `%customtitles_suffix_mm%` / `%customtitles_title_mm%` to keep MiniMessage `<font:...>` tags for custom glyph fonts; `%customtitles_suffix%` / `%customtitles_title%` output legacy `§` codes.
 * **Strict validation.** Title ids are lowercased and restricted to letters, digits, `_` and `-` (1–32 chars, Cyrillic allowed). Invalid, duplicate or nested `titles.yml` entries are skipped with a warning. On start and `/titles reload`, ownership of deleted titles is dropped and stale active titles are cleared.
@@ -88,10 +88,12 @@ titles:
   vip:
     display: '<gold>VIP</gold>'        # MiniMessage or &-codes
     lore: [ '<gray>VIP title</gray>' ]
-    head: 'self'                        # optional: self | <player name> | material:<MATERIAL>
+    head: 'self'                        # optional: self | default | <player> | material:<MATERIAL> | texture:<base64>[|<signature>]
     custom: true
     order: 0
 ```
+
+The head can also be changed in game without editing the file: `/titles sethead <id> <head>` (for example `/titles sethead vip material:GOLD_INGOT`, `/titles sethead vip player:Notch`, `/titles sethead vip texture:<base64 value>` or `/titles sethead vip default` to return to `default-head`).
 
 `players.yml` stores `players.<uuid>.name`, `players.<uuid>.titles` and `players.<uuid>.active`.
 
@@ -105,7 +107,8 @@ titles:
 | `/titles create <id> [display...]` | `customtitles.command.create` | Create a title (next `order`, `custom: true`) |
 | `/titles delete <id>` | `customtitles.command.delete` | Delete a title and revoke it from every player |
 | `/titles list` | `customtitles.command.list` | List all titles |
-| `/titles info <id>` | `customtitles.command.info` | Show title details and owner count |
+| `/titles info <id>` | `customtitles.command.info` | Show title details, head source and owner count |
+| `/titles sethead <id> <head>` | `customtitles.command.sethead` | Change the menu icon: `self`, `default`, `player:<name>`, `material:<MATERIAL>` or `texture:<base64>[|<signature>]` |
 | `/titles grant <player> <id>` | `customtitles.command.grant` | Grant a title to an online or offline player |
 | `/titles revoke <player> <id>` | `customtitles.command.revoke` | Revoke a title (clears it if active) |
 | `/titles reload` | `customtitles.command.reload` | Reload config, messages and titles, re-validate ownership |

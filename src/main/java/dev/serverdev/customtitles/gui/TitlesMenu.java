@@ -1,9 +1,13 @@
 package dev.serverdev.customtitles.gui;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.destroystokyo.paper.profile.ProfileProperty;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -13,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import dev.serverdev.customtitles.CustomTitlesPlugin;
+import dev.serverdev.customtitles.domain.HeadSpec;
 import dev.serverdev.customtitles.domain.PageSlice;
 import dev.serverdev.customtitles.domain.Title;
 import dev.serverdev.customtitles.domain.TitleSort;
@@ -131,9 +136,10 @@ public final class TitlesMenu {
     }
 
     private void activate(Player player, Title title) {
-        TitleService.SelectResult result = plugin.service().select(player.getUniqueId(), title.id());
+        TitleService.ToggleResult result = plugin.service().toggle(player.getUniqueId(), title.id());
         switch (result.status()) {
             case SELECTED -> plugin.messages().send(player, "command.selected", Map.of("id", title.id()));
+            case CLEARED -> plugin.messages().send(player, "command.cleared");
             case NOT_OWNED -> plugin.messages().send(player, "command.not-owned");
             case TITLE_NOT_FOUND -> plugin.messages().send(player, "command.title-not-found", Map.of("id", title.id()));
         }
@@ -166,8 +172,22 @@ public final class TitlesMenu {
      * request the Mojang session server asynchronously when the item meta is applied, which logs
      * timeouts on offline-mode servers. Untextured heads stay plain player heads.
      */
-    private void setTexturedProfile(SkullMeta skull, com.destroystokyo.paper.profile.PlayerProfile profile) {
+    private void setTexturedProfile(SkullMeta skull, PlayerProfile profile) {
         if (profile != null && profile.hasTextures()) {
+            skull.setPlayerProfile(profile);
+        }
+    }
+
+    /** Applies a self-contained texture property; no Mojang lookup is involved. */
+    private void setTextureProfile(SkullMeta skull, HeadSpec spec) {
+        String value = HeadSpec.isValidTexture(spec.value()) ? HeadSpec.textureValue(spec.value()) : null;
+        if (value == null) {
+            return;
+        }
+        UUID profileId = UUID.nameUUIDFromBytes(("CustomTitles:" + value).getBytes(StandardCharsets.UTF_8));
+        PlayerProfile profile = Bukkit.createProfile(profileId);
+        profile.setProperty(new ProfileProperty("textures", value, spec.signature()));
+        if (profile.hasTextures()) {
             skull.setPlayerProfile(profile);
         }
     }
@@ -191,23 +211,29 @@ public final class TitlesMenu {
     }
 
     private ItemStack head(Player viewer, Title title, boolean active) {
-        String head = title.head() == null ? plugin.config().defaultHead() : title.head();
+        String rawHead = title.head() == null ? plugin.config().defaultHead() : title.head();
+        HeadSpec spec = HeadSpec.parse(rawHead).orElse(null);
         Material material = Material.PLAYER_HEAD;
-        if (head.regionMatches(true, 0, "material:", 0, "material:".length())) {
-            Material parsed = Material.matchMaterial(head.substring("material:".length()));
+        if (spec != null && spec.kind() == HeadSpec.Kind.MATERIAL) {
+            Material parsed = Material.matchMaterial(spec.value());
             if (parsed != null && parsed.isItem()) {
                 material = parsed;
             }
         }
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
-        if (meta instanceof SkullMeta skull) {
-            if (head.equalsIgnoreCase("self")) {
-                setTexturedProfile(skull, viewer.getPlayerProfile());
-            } else if (!head.regionMatches(true, 0, "material:", 0, "material:".length())) {
-                Player online = Bukkit.getPlayerExact(head);
-                if (online != null) {
-                    setTexturedProfile(skull, online.getPlayerProfile());
+        if (meta instanceof SkullMeta skull && spec != null) {
+            switch (spec.kind()) {
+                case SELF -> setTexturedProfile(skull, viewer.getPlayerProfile());
+                case PLAYER -> {
+                    Player online = Bukkit.getPlayerExact(spec.value());
+                    if (online != null) {
+                        setTexturedProfile(skull, online.getPlayerProfile());
+                    }
+                }
+                case TEXTURE -> setTextureProfile(skull, spec);
+                case MATERIAL -> {
+                    // A material icon has no skull profile.
                 }
             }
         }

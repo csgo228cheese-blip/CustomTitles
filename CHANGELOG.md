@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+* **Active-title toggle:** clicking an owned title that is already active now clears it instead of re-selecting it with a success message; clicking it again equips it. `TitleService.toggle` owns this logic and the menu uses it.
+* **Configurable menu heads:** added `/titles sethead <id> <head>` (`customtitles.command.sethead`, child of `customtitles.admin`) and extended `head` syntax with `player:<name>` alias and self-contained `texture:<base64>[|<signature>]` (or `texture:<url>`) heads. Texture heads work offline because the profile carries its own texture property and no Mojang lookup runs. `default` resets to `default-head`. `/titles info` now shows the head source; `/titles sethead` has tab completion for `default`, `self` and online players.
+* **Messages:** `messages.yml` and `messages_ru_RU.yml` gained `head-set` and `invalid-head`; `/titles help` and usage list `sethead`. All messages remain editable in `plugins/CustomTitles/` and are reloaded with `/titles reload`.
+* **Tests:** added `HeadSpecTest` and toggle/setHead service tests (49 tests total).
+
 ## 2.0.1
 
 * Fixed style bleed from title suffix placeholders: `%customtitles_suffix%` and `%customtitles_title%` now end with legacy `§r`, and `%customtitles_suffix_mm%` / `%customtitles_title_mm%` end with MiniMessage `<reset>`. A bold title (for example `<bold>биба</bold>`) no longer makes the rest of the chat message bold.

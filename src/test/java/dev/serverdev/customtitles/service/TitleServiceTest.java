@@ -48,15 +48,35 @@ class TitleServiceTest {
         assertThat(service.activeTitle(alice)).isNull();
         assertThat(service.grant(alice, "Alice", "VIP")).isEqualTo(TitleService.GrantStatus.GRANTED);
         assertThat(service.ownedTitles(alice)).extracting(Title::id).containsExactly("vip");
-        assertThat(service.select(alice, "moder").status()).isEqualTo(TitleService.SelectStatus.NOT_OWNED);
+        assertThat(service.toggle(alice, "moder").status()).isEqualTo(TitleService.ToggleStatus.NOT_OWNED);
         assertThat(service.activeTitle(alice)).isNull();
-        assertThat(service.select(alice, "VIP").status()).isEqualTo(TitleService.SelectStatus.SELECTED);
+        assertThat(service.toggle(alice, "VIP").status()).isEqualTo(TitleService.ToggleStatus.SELECTED);
         assertThat(service.activeTitle(alice).id()).isEqualTo("vip");
 
         assertThat(service.ownedTitles(bob)).isEmpty();
         assertThat(service.activeTitle(bob)).isNull();
-        assertThat(service.select(bob, "vip").status()).isEqualTo(TitleService.SelectStatus.NOT_OWNED);
+        assertThat(service.toggle(bob, "vip").status()).isEqualTo(TitleService.ToggleStatus.NOT_OWNED);
         assertThat(service.owns(bob, "vip")).isFalse();
+    }
+
+    @Test
+    void toggleOnActiveTitleClearsItInsteadOfReselecting() {
+        service.create("vip", "<bold>VIP</bold>");
+        UUID alice = UUID.randomUUID();
+        service.grant(alice, "Alice", "vip");
+
+        TitleService.ToggleResult first = service.toggle(alice, "vip");
+        assertThat(first.status()).isEqualTo(TitleService.ToggleStatus.SELECTED);
+        assertThat(service.activeTitle(alice)).isNotNull();
+
+        TitleService.ToggleResult second = service.toggle(alice, "vip");
+        assertThat(second.status()).isEqualTo(TitleService.ToggleStatus.CLEARED);
+        assertThat(second.title().id()).isEqualTo("vip");
+        assertThat(service.activeTitle(alice)).isNull();
+        assertThat(service.players().get(alice).active()).isNull();
+
+        assertThat(service.toggle(alice, "vip").status()).isEqualTo(TitleService.ToggleStatus.SELECTED);
+        assertThat(service.activeTitle(alice).id()).isEqualTo("vip");
     }
 
     @Test
@@ -76,6 +96,19 @@ class TitleServiceTest {
     }
 
     @Test
+    void setHeadUpdatesOnlyHeadAndResetsWithNull() {
+        service.create("vip", "<gold>VIP</gold>");
+        Title updated = service.setHead("VIP", "material:GOLD_INGOT");
+        assertThat(updated).isNotNull();
+        assertThat(updated.head()).isEqualTo("material:GOLD_INGOT");
+        assertThat(updated.display()).isEqualTo("<gold>VIP</gold>");
+        assertThat(service.titles().get("vip").head()).isEqualTo("material:GOLD_INGOT");
+
+        assertThat(service.setHead("vip", null).head()).isNull();
+        assertThat(service.setHead("missing", "self")).isNull();
+    }
+
+    @Test
     void deleteCascadesOwnershipAndActiveTitle() {
         service.create("alpha", null);
         service.create("beta", null);
@@ -84,7 +117,7 @@ class TitleServiceTest {
         service.grant(alice, "Alice", "alpha");
         service.grant(alice, "Alice", "beta");
         service.grant(bob, "Bob", "alpha");
-        service.select(alice, "alpha");
+        service.toggle(alice, "alpha");
 
         TitleService.DeleteResult result = service.delete("ALPHA");
 
@@ -106,7 +139,7 @@ class TitleServiceTest {
         assertThat(service.grant(alice, "Alice", "vip")).isEqualTo(TitleService.GrantStatus.GRANTED);
         assertThat(service.grant(alice, "Alice", "vip")).isEqualTo(TitleService.GrantStatus.ALREADY_OWNED);
         assertThat(service.grant(alice, "Alice", "missing")).isEqualTo(TitleService.GrantStatus.TITLE_NOT_FOUND);
-        service.select(alice, "vip");
+        service.toggle(alice, "vip");
 
         TitleService.RevokeResult revoked = service.revoke(alice, "vip");
         assertThat(revoked.status()).isEqualTo(TitleService.RevokeStatus.REVOKED);
@@ -122,7 +155,7 @@ class TitleServiceTest {
         UUID alice = UUID.randomUUID();
         service.grant(alice, "Alice", "vip");
         assertThat(service.clearActive(alice)).isFalse();
-        service.select(alice, "vip");
+        service.toggle(alice, "vip");
         assertThat(service.clearActive(alice)).isTrue();
         assertThat(service.clearActive(alice)).isFalse();
     }
@@ -147,7 +180,7 @@ class TitleServiceTest {
         UUID alice = UUID.randomUUID();
         UUID bob = UUID.randomUUID();
         service.grant(alice, "Alice", "vip");
-        service.select(alice, "vip");
+        service.toggle(alice, "vip");
 
         PlayerData bobData = new PlayerData(bob, "Bob", java.util.Set.of("vip", "ghost"), "ghost");
         players.put(bobData);

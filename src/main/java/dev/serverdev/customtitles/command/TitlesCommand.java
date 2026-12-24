@@ -1,5 +1,6 @@
 package dev.serverdev.customtitles.command;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -8,6 +9,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -15,6 +17,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import dev.serverdev.customtitles.CustomTitlesPlugin;
+import dev.serverdev.customtitles.domain.HeadSpec;
 import dev.serverdev.customtitles.domain.Title;
 import dev.serverdev.customtitles.domain.TitleId;
 import dev.serverdev.customtitles.service.TitleService;
@@ -24,7 +27,8 @@ import dev.serverdev.customtitles.text.Text;
 public final class TitlesCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS =
-            List.of("help", "open", "create", "delete", "list", "info", "grant", "revoke", "reload", "debug");
+            List.of("help", "open", "create", "delete", "list", "info", "sethead", "grant", "revoke", "reload", "debug");
+    private static final List<String> HEAD_SUGGESTIONS = List.of("default", "self");
     private static final String PERMISSION_PREFIX = "customtitles.command.";
 
     private final CustomTitlesPlugin plugin;
@@ -74,6 +78,11 @@ public final class TitlesCommand implements CommandExecutor, TabCompleter {
             case "info" -> {
                 if (require(sender, PERMISSION_PREFIX + "info") && requireArgs(sender, args, 2)) {
                     info(sender, args[1]);
+                }
+            }
+            case "sethead" -> {
+                if (require(sender, PERMISSION_PREFIX + "sethead") && requireArgs(sender, args, 3)) {
+                    setHead(sender, args[1], args[2]);
                 }
             }
             case "grant" -> {
@@ -173,11 +182,42 @@ public final class TitlesCommand implements CommandExecutor, TabCompleter {
         }
         Map<String, String> placeholders = Map.of(
                 "id", title.id(),
+                "head", title.head() == null ? "default" : title.head(),
                 "custom", String.valueOf(title.custom()),
                 "order", String.valueOf(title.order()),
                 "owners", String.valueOf(plugin.service().ownerCount(title.id())));
         Component display = Text.parse(title.display());
         plugin.messages().send(sender, "command.info", placeholders, Map.of("display", display));
+    }
+
+    private void setHead(CommandSender sender, String rawId, String rawHead) {
+        String id = TitleId.normalize(rawId);
+        if (plugin.service().titles().get(id) == null) {
+            plugin.messages().send(sender, "command.title-not-found", Map.of("id", id));
+            return;
+        }
+        String stored;
+        if (rawHead.equalsIgnoreCase("default")) {
+            stored = null;
+        } else {
+            HeadSpec spec = HeadSpec.parse(rawHead).orElse(null);
+            if (spec == null || !validHead(spec)) {
+                plugin.messages().send(sender, "command.invalid-head");
+                return;
+            }
+            stored = rawHead.trim();
+        }
+        plugin.service().setHead(id, stored);
+        plugin.messages().send(sender, "command.head-set",
+                Map.of("id", id, "head", stored == null ? "default" : stored));
+    }
+
+    private static boolean validHead(HeadSpec spec) {
+        if (spec.kind() != HeadSpec.Kind.MATERIAL) {
+            return true;
+        }
+        Material material = Material.matchMaterial(spec.value());
+        return material != null && material.isItem();
     }
 
     private void grant(CommandSender sender, String name, String rawId) {
@@ -248,12 +288,17 @@ public final class TitlesCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2) {
             return switch (sub) {
                 case "open", "grant", "revoke" -> filter(onlineNames(), args[1]);
-                case "create", "delete", "info" -> filter(titleIds(), args[1]);
+                case "create", "delete", "info", "sethead" -> filter(titleIds(), args[1]);
                 default -> List.of();
             };
         }
         if (args.length == 3 && (sub.equals("grant") || sub.equals("revoke"))) {
             return filter(titleIds(), args[2]);
+        }
+        if (args.length == 3 && sub.equals("sethead")) {
+            List<String> options = new ArrayList<>(HEAD_SUGGESTIONS);
+            options.addAll(onlineNames());
+            return filter(options, args[2]);
         }
         return List.of();
     }
